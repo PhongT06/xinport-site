@@ -23,9 +23,12 @@ const address = id.addressLines.join(', ');
 // address is Northwest's registered-agent office, so it is only ever a "Mailing address"),
 // and Wholechart is "in closed testing on Android", never implied to be in a store.
 // Founder 2026-11-15: "in development for iPhone and Android", never "available on".
+// Founder 2026-12-15: "update xinport.com to state that wholechart is in google play" (live on
+// Google Play since 2026-12-07). Say it plainly and link the listing; the iPhone version is in
+// testing and not in the App Store. Still never "available on", "download" or "get it on".
 // The product lines are the approved ones from wholechart.app and the 10-27 welcome email.
 const LEAD = 'Xinport LLC develops mobile apps. Its first app is Wholechart, an astrology, BaZi and numerology app.';
-const STATUS = 'Wholechart is in development for iPhone and Android. It is in closed testing on Android and is not yet available in any app store.';
+const STATUS = 'Wholechart is on Google Play for Android. The iPhone version is in testing and is not yet in the App Store.';
 const TEXT = {
   entity: 'A Texas limited liability company.',
   nav: ['Home', 'About', 'Wholechart', 'Contact'],
@@ -41,7 +44,7 @@ const TEXT = {
     'Western astrology', 'Ten bodies to the degree, whole-sign houses, transits.',
     'Chinese BaZi', 'Four Pillars, the solar-term year boundary, and your Day Master.',
     'Numerology', 'Life Path, Expression, Soul Urge, Personality.',
-    'Status', 'In development for iPhone and Android. In closed testing on Android. Not yet available in any app store.',
+    'Status', 'On Google Play for Android. In testing for iPhone, not yet in the App Store.',
     'Wholechart is for entertainment and self-reflection. It is not medical, psychological, legal, or financial advice.',
     'Website', 'wholechart.app', 'Support',
   ],
@@ -58,6 +61,7 @@ const LINK = {
   privacy: 'https://wholechart.app/privacy',
   terms: 'https://wholechart.app/terms',
   site: 'https://xinport.com',
+  play: 'https://play.google.com/store/apps/details?id=app.wholechart',
 };
 const PAGES = [['/', 'Home'], ['/about', 'About'], ['/wholechart', 'Wholechart'], ['/contact', 'Contact']];
 const FONT = '/fonts/instrument-serif-400.woff2';
@@ -73,6 +77,7 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const mail = (e) => `<a href="mailto:${esc(e)}">${esc(e)}</a>`;
 // Puts links on words inside an approved sentence without changing its text.
 const linkify = (s, links) => Object.entries(links).reduce((h, [word, a]) => h.replace(esc(word), a), esc(s));
+const PLAY = { 'Google Play': `<a href="${LINK.play}">Google Play</a>` };
 
 // Wholechart's tokens (wholechart-website/src/css/tokens.css), light first.
 const CSS = `@font-face{font-family:'Instrument Serif';font-style:normal;font-weight:400;font-display:swap;src:url(${FONT}) format('woff2')}
@@ -159,7 +164,7 @@ const OUT = {
     main: `<h1>${esc(id.legalName)}</h1>
 <p class="entity">${TEXT.entity}</p>
 <p class="lead">${linkify(LEAD, { Wholechart: '<a href="/wholechart">Wholechart</a>' })}</p>
-<p class="note">${STATUS}</p>`,
+<p class="note">${linkify(STATUS, PLAY)}</p>`,
   }),
   'about.html': page({
     path: '/about',
@@ -168,7 +173,7 @@ const OUT = {
     main: `<h1>${TEXT.about[0]}</h1>
 <p class="lead">${TEXT.about[1]}</p>
 <p>${linkify(LEAD.split('. ')[1], { Wholechart: '<a href="/wholechart">Wholechart</a>' })}</p>
-<p>${STATUS}</p>
+<p>${linkify(STATUS, PLAY)}</p>
 <p>${linkify(TEXT.about[2], { [id.email]: mail(id.email), [SUPPORT]: mail(SUPPORT) })}</p>`,
   }),
   'wholechart.html': page({
@@ -182,7 +187,7 @@ const OUT = {
 <div><dt>${TEXT.app[3]}</dt><dd>${TEXT.app[4]}</dd></div>
 <div><dt>${TEXT.app[5]}</dt><dd>${TEXT.app[6]}</dd></div>
 <div><dt>${TEXT.app[7]}</dt><dd>${TEXT.app[8]}</dd></div>
-<div><dt>${TEXT.app[9]}</dt><dd>${TEXT.app[10]}</dd></div>
+<div><dt>${TEXT.app[9]}</dt><dd>${linkify(TEXT.app[10], PLAY)}</dd></div>
 <div><dt>${TEXT.app[12]}</dt><dd><a href="${LINK.app}">${TEXT.app[13]}</a></dd></div>
 <div><dt>${TEXT.app[14]}</dt><dd>${mail(SUPPORT)}</dd></div>
 </dl>
@@ -274,7 +279,9 @@ for (const [name, html] of Object.entries(OUT)) {
   const labelled = (html.match(new RegExp(`${TEXT.contact[2]}(</dt><dd><address>|: )${esc(id.addressLines[0]).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'g')) || []).length;
   ok(bare === labelled, `${name}: the address appears only as "${TEXT.contact[2]}"`);
 }
-ok(OUT['index.html'].includes(STATUS) && OUT['about.html'].includes(STATUS), 'Home and About carry the closed-testing status');
+ok(visibleLines(OUT['index.html']).includes(STATUS) && visibleLines(OUT['about.html']).includes(STATUS) &&
+  [OUT['index.html'], OUT['about.html'], OUT['wholechart.html']].every((h) => h.includes(`href="${LINK.play}"`)),
+  'Home and About carry the store status, and all three pages link the Google Play listing');
 
 const files = [];
 const walk = (d) => readdirSync(d).forEach((f) => { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : files.push(p); });
